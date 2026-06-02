@@ -1,0 +1,112 @@
+ from math import isqrt
+from collections import defaultdict
+
+def primes_up_to(n):
+    sieve = bytearray(b"\x01") * (n + 1)
+    sieve[0:2] = b"\x00\x00"
+
+    for i in range(2, isqrt(n) + 1):
+        if sieve[i]:
+            sieve[i * i:n + 1:i] = b"\x00" * ((n - i * i) // i + 1)
+
+    return [i for i in range(2, n + 1) if sieve[i]]
+
+
+def factorize(n, primes):
+    factors = {}
+
+    for p in primes:
+        if p * p > n:
+            break
+
+        while n % p == 0:
+            factors[p] = factors.get(p, 0) + 1
+            n //= p
+
+    if n > 1:
+        factors[n] = factors.get(n, 0) + 1
+
+    return factors
+
+
+def arithmetic_function(n, primes):
+    factors = factorize(n, primes)
+
+    sigma = 1
+    phi = 1
+    psi = 1
+
+    for p, a in factors.items():
+        sigma *= (p ** (a + 1) - 1) // (p - 1)
+        phi *= (p - 1) * p ** (a - 1)
+        psi *= p ** a * (p + 1) // p
+
+    return sigma * psi * phi * phi
+
+
+START = 1
+END = 500
+
+primes = primes_up_to(isqrt(END) + 10)
+
+values = {}
+groups = defaultdict(list)
+
+for n in range(START, END + 1):
+    v = arithmetic_function(n, primes)
+    values[n] = v
+    groups[v].append(n)
+
+max_value = max(values.values())
+
+cube_limit = 0
+while cube_limit ** 3 <= max_value:
+    cube_limit += 1
+
+two_cube_sums = defaultdict(list)
+
+for z in range(cube_limit + 1):
+    z3 = z ** 3
+
+    for t in range(z, cube_limit + 1):
+        s = z3 + t ** 3
+
+        if s > max_value:
+            break
+
+        two_cube_sums[s].append((z, t))
+
+solutions = []
+
+for value, terms in groups.items():
+
+    m = len(terms)
+
+    for i in range(m):
+        x = terms[i]
+
+        for j in range(i, m):
+            y = terms[j]
+
+            remainder = value - x ** 3 - y ** 3
+
+            if remainder < 0:
+                continue
+
+            if remainder in two_cube_sums:
+
+                for z, t in two_cube_sums[remainder]:
+                    solutions.append((x, y, z, t, value))
+
+solutions.sort()
+
+# ---- full solution output ----
+for x, y, z, t, value in solutions:
+    print((x, y, z, t))
+
+# ---- OEIS sequence (first components) ----
+first_components = [x for x, y, z, t, value in solutions]
+
+oeis = sorted(set(first_components))
+print()
+print(", ".join(map(str, oeis)))
